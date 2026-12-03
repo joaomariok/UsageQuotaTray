@@ -139,9 +139,7 @@ fn present_now() {
     })
     .flatten();
     if let (Some((view, open)), Some(popup)) = (rows, with_ui(|ui| ui.popup.upgrade()).flatten()) {
-        let (rows, height) = popup_rows(&view, open);
-        popup.set_rows(ModelRc::new(VecModel::from(rows)));
-        popup.set_content_height(height);
+        popup.set_rows(ModelRc::new(VecModel::from(popup_rows(&view, open))));
     }
 }
 
@@ -187,9 +185,9 @@ fn update_tray(ui: &mut Ui, view: &TrayView) {
     }
 }
 
-/// Flattens the popup view into Slint rows and returns the window's logical height.
+/// Flattens the popup view into Slint rows; Slint lays them out and sizes the window.
 /// `unrecognized_open` expands the "Unrecognized" groups.
-fn popup_rows(view: &PopupView, unrecognized_open: bool) -> (Vec<RowData>, f32) {
+fn popup_rows(view: &PopupView, unrecognized_open: bool) -> Vec<RowData> {
     let mut rows = Vec::new();
     let text_row = |kind: i32, title: &str| RowData {
         kind,
@@ -257,18 +255,7 @@ fn popup_rows(view: &PopupView, unrecognized_open: bool) -> (Vec<RowData>, f32) 
     if rows.is_empty() {
         rows.push(text_row(3, "No Accounts found"));
     }
-    let content: f32 = rows
-        .iter()
-        .map(|r| match r.kind {
-            0 => 32.0,
-            1 => 24.0,
-            2 => 72.0,
-            4 => 24.0,
-            _ => 20.0,
-        })
-        .sum();
-    let height = 32.0 + content + 4.0 * (rows.len() as f32 - 1.0);
-    (rows, height)
+    rows
 }
 
 fn place(popup: &Popup) {

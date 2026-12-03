@@ -708,6 +708,11 @@ fn backoff(error: &FetchError, failures: u32) -> (i64, Hold) {
         FetchError::RateLimited { retry_after: None } => {
             (doubling(RATE_LIMIT_BACKOFF_START_SECS), Hold::Hard)
         }
+        // The user fixes a login outside the app and expects it noticed at once, so
+        // these never back off.
+        FetchError::NotInstalled | FetchError::NotLoggedIn | FetchError::Expired => {
+            (ERROR_BACKOFF_START_SECS, Hold::Soft)
+        }
         _ => (doubling(ERROR_BACKOFF_START_SECS), Hold::Soft),
     }
 }

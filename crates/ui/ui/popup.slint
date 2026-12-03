@@ -44,7 +44,8 @@ export component Popup inherits Window {
     in property <bool> solid: true;
     in property <color> accent: #60cdff;
     in property <[RowData]> rows;
-    in property <length> content-height: 120px;
+    // The laid-out height, so wrapped messages make the window taller.
+    out property <length> content-height: content.preferred-height;
     callback dismiss();
     callback toggle-unrecognized();
 
@@ -72,7 +73,7 @@ export component Popup inherits Window {
             reject
         }
 
-        VerticalLayout {
+        content := VerticalLayout {
             padding: 16px;
             spacing: 4px;
             alignment: start;
@@ -137,12 +138,15 @@ export component Popup inherits Window {
                     }
                 }
                 if row.kind == 3: Text {
-                    height: 20px;
+                    // A wrapped Text is measured before the layout gives it a width;
+                    // an explicit one (the window less its padding) counts its lines.
+                    width: root.width - 32px;
+                    min-height: 20px;
                     text: row.title;
                     color: root.fg2;
                     font-size: 12px;
                     vertical-alignment: center;
-                    overflow: elide;
+                    wrap: word-wrap;
                 }
                 if row.kind == 4: TouchArea {
                     height: 24px;

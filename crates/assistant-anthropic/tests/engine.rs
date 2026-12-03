@@ -382,6 +382,32 @@ fn an_expired_token_asks_to_run_claude_code_once_without_calling_the_endpoint() 
 }
 
 #[test]
+fn a_new_login_after_a_long_expiry_is_picked_up_within_a_minute() {
+    let mut h = Harness::with(|dir| {
+        write_credentials(dir, TOKEN, start().plus_secs(-MIN));
+        write_account(dir, "acc-1", "org-1", "dev@example.com");
+    });
+    h.engine.tick();
+    h.run_for(3 * HOUR + 10 * MIN);
+    assert_eq!(h.problem().error, FetchError::Expired);
+
+    write_credentials(&h.dir, TOKEN, h.clock.now().plus_secs(8 * HOUR));
+    h.transport.push_response(ok(LIMITS_BODY));
+    assert_eq!(h.run_for(MIN), vec![191]);
+    assert!(h.engine.state().assistants[0].accounts[0].problem.is_none());
+}
+
+#[test]
+fn a_rejected_token_is_retried_every_minute() {
+    let mut h = Harness::logged_in();
+    for _ in 0..5 {
+        h.transport.push_response(status(401, &[]));
+    }
+    h.engine.tick();
+    assert_eq!(h.run_for(4 * MIN), vec![1, 2, 3, 4]);
+}
+
+#[test]
 fn a_rejected_token_is_expired_too() {
     let mut h = Harness::logged_in();
     h.transport.push_response(status(401, &[]));
